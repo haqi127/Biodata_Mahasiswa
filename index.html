@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pembuat Biodata Mahasiswa</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.min.js"></script>
+<style>
+:root{--navy:#0b2a5b;--blue:#1e5bb8;--sky:#e8f0fb;--orange:#f28c28;--ink:#1b2433;--line:#d5deec}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:#eef2f9}
+header{background:var(--navy);color:#fff;padding:14px 24px;border-bottom:5px solid var(--orange);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{margin:0;font-size:20px}
+header small{opacity:.8}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:0;border-radius:6px;padding:9px 16px;font-weight:600}
+.b-or{background:var(--orange);color:#fff}.b-bl{background:var(--blue);color:#fff}.b-wh{background:#fff;color:var(--navy);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--orange);outline-offset:1px}
+.app{display:grid;grid-template-columns:minmax(320px,440px) 1fr;gap:20px;padding:20px;align-items:start}
+@media(max-width:960px){.app{grid-template-columns:1fr}}
+.form{background:#fff;border-radius:10px;padding:6px 18px 18px;border-top:4px solid var(--blue)}
+fieldset{border:0;border-bottom:1px solid var(--line);margin:0;padding:14px 0}
+legend{font-weight:700;color:var(--blue);padding:0;margin-bottom:8px;border-left:4px solid var(--orange);padding-left:8px}
+label{display:block;font-size:12.5px;color:#4a5875;margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:grid;grid-template-columns:1fr 1.6fr 80px 28px;gap:6px;margin-bottom:6px}
+.row button{padding:0;background:#fde6cc;color:#b35a00}
+.add{background:var(--sky);color:var(--blue);margin-top:4px;padding:6px 12px;font-size:13px}
+.tg{background:var(--sky);border-radius:8px;padding:10px 12px;margin-top:14px}
+.tg summary{cursor:pointer;font-weight:700;color:var(--navy)}
+#msg{margin:10px 0 0;font-size:13px;min-height:18px}
+.stage{overflow:auto}
+#sheetWrap{transform-origin:top left}
+.sheet{width:210mm;min-height:297mm;background:#fff;padding:40mm 30mm 30mm 30mm;box-shadow:0 4px 24px rgba(11,42,91,.2);font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.35;position:relative;color:#000;background-size:210mm 297mm;background-repeat:repeat-y}
+.sheet h2{margin:0;color:#000;font-size:12pt;text-align:center;padding-bottom:6px;border-bottom:2px solid #000;margin-bottom:6px}
+.sheet .sub{text-align:center;color:#000;font-weight:700;margin-bottom:14px;letter-spacing:.5px}
+.sheet h3{color:#000;font-size:12pt;margin:14px 0 5px;padding-bottom:2px;border-bottom:2px solid #000}
+.sheet table{width:100%;border-collapse:collapse}
+.sheet td{padding:2px 4px;vertical-align:top}
+.sheet td:first-child{width:38%;color:#000}
+.sheet .edu th{background:#e8f0fb;color:#000;border:1px solid #000;font-size:12pt;padding:3px 6px;text-align:left}
+.sheet .edu td{border:1px solid #000;padding:3px 6px;width:auto;color:#000}
+.lst{margin:0;padding-left:22px}.lst li{margin-bottom:2px}
+.motto{margin-top:14px;background:var(--sky);border-left:5px solid #000;padding:8px 12px;font-style:italic;color:#000}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Pembuat Biodata Mahasiswa</h1><small>Kertas A4 · margin atas 4 cm, kiri 3 cm, bawah 3 cm, kanan 3 cm</small></div>
+  <div class="actions">
+    <button class="b-wh" onclick="resetForm()">Kosongkan</button>
+    <button class="b-bl" onclick="exportDocx()">Unduh Word (.docx)</button>
+    <button class="b-or" onclick="sendTg()">Kirim ke Telegram</button>
+  </div>
+</header>
+<div class="app">
+<form class="form" oninput="render()" onsubmit="return false">
+  <fieldset><legend>Data diri</legend>
+    <label for="nama">Nama lengkap</label><input id="nama" autocomplete="off">
+    <div class="g2"><div><label for="tempat">Tempat lahir</label><input id="tempat"></div>
+    <div><label for="tgl">Tanggal lahir</label><input id="tgl" type="date"></div></div>
+    <div class="g2"><div><label for="anak">Anak ke</label><input id="anak" type="number" min="1"></div>
+    <div><label for="dari">Dari … bersaudara</label><input id="dari" type="number" min="1"></div></div>
+    <label for="alamat">Alamat</label><textarea id="alamat" rows="2"></textarea>
+    <div class="g2"><div><label for="prov">Provinsi</label><select id="prov"></select></div>
+    <div><label for="status">Status</label><select id="status"><option>Belum Menikah</option><option>Menikah</option><option>Cerai</option></select></div></div>
+  </fieldset>
+  <fieldset><legend>Riwayat pendidikan formal</legend>
+    <div id="formal"></div><button type="button" class="add" onclick="addRow('formal',['Jenjang','Nama sekolah / kampus','Tahun'])">+ Tambah baris</button>
+  </fieldset>
+  <fieldset><legend>Pendidikan non formal</legend>
+    <div id="non"></div><button type="button" class="add" onclick="addRow('non',['Kegiatan / kursus','Penyelenggara','Tahun'])">+ Tambah baris</button>
+  </fieldset>
+  <fieldset><legend>Pekerjaan &amp; keluarga</legend>
+    <label for="kerja">Pekerjaan mahasiswa (isi “-” bila belum bekerja)</label><input id="kerja">
+    <div class="g2"><div><label for="ayah">Nama ayah</label><input id="ayah"></div><div><label for="kayah">Pekerjaan ayah</label><input id="kayah"></div>
+    <div><label for="ibu">Nama ibu</label><input id="ibu"></div><div><label for="kibu">Pekerjaan ibu</label><input id="kibu"></div></div>
+  </fieldset>
+  <fieldset><legend>Kontak &amp; motto</legend>
+    <div class="g2"><div><label for="hp">No. HP</label><input id="hp" type="tel"></div><div><label for="email">Email</label><input id="email" type="email"></div></div>
+    <label for="motto">Motto hidup</label><textarea id="motto" rows="2"></textarea>
+  </fieldset>
+  <details class="tg"><summary>Pengaturan Telegram</summary>
+    <label for="tok">Token bot (dari @BotFather)</label><input id="tok" type="password" autocomplete="off">
+    <label for="chat">Chat ID tujuan</label><input id="chat" autocomplete="off">
+    <p style="font-size:12px;color:#4a5875;margin:8px 0 0">Token dan Chat ID disimpan hanya di browser ini. Buka file ini langsung dari komputer (bukan lewat halaman yang dihosting) agar pengiriman berjalan.</p>
+  </details>
+  <p id="msg" role="status"></p>
+</form>
+<div class="stage"><div id="sheetWrap"><div class="sheet" id="sheet"></div></div></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const PROV=["Aceh","Sumatera Utara","Sumatera Barat","Riau","Kepulauan Riau","Jambi","Sumatera Selatan","Bangka Belitung","Bengkulu","Lampung","DKI Jakarta","Banten","Jawa Barat","Jawa Tengah","DI Yogyakarta","Jawa Timur","Bali","Nusa Tenggara Barat","Nusa Tenggara Timur","Kalimantan Barat","Kalimantan Tengah","Kalimantan Selatan","Kalimantan Timur","Kalimantan Utara","Sulawesi Utara","Gorontalo","Sulawesi Tengah","Sulawesi Barat","Sulawesi Selatan","Sulawesi Tenggara","Maluku","Maluku Utara","Papua","Papua Barat","Papua Barat Daya","Papua Tengah","Papua Pegunungan","Papua Selatan"];
+$('prov').innerHTML='<option value="">Pilih provinsi</option>'+PROV.map(p=>`<option>${p}</option>`).join('');
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function addRow(id,ph,v=['','','']){
+  const r=document.createElement('div');r.className='row';
+  r.innerHTML=ph.map((p,i)=>`<input placeholder="${p}" aria-label="${p}" value="${esc(v[i])}">`).join('')+'<button type="button" aria-label="Hapus baris" title="Hapus">×</button>';
+  r.lastChild.onclick=()=>{r.remove();render()};
+  $(id).appendChild(r);
+}
+const rows=id=>[...$(id).children].map(r=>[...r.querySelectorAll('input')].map(i=>i.value.trim())).filter(a=>a.some(Boolean));
+function initRows(){
+  $('formal').innerHTML='';$('non').innerHTML='';
+  const f=['Jenjang','Nama sekolah / kampus','Tahun'],n=['Kegiatan / kursus','Penyelenggara','Tahun'];
+  ['SD / MI','SMP / MTs','SMA / SMK / MA','Perguruan Tinggi'].forEach(j=>addRow('formal',f,[j,'','']));
+  addRow('non',n);
+}
+function umur(t){if(!t)return'';const b=new Date(t),n=new Date();let a=n.getFullYear()-b.getFullYear();const m=n.getMonth()-b.getMonth();if(m<0||(m===0&&n.getDate()<b.getDate()))a--;return a>=0?a+' tahun':''}
+const tglID=t=>t?new Date(t+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'';
+function data(){
+  const g=k=>$(k).value.trim();
+  return {nama:g('nama'),ttl:[g('tempat'),tglID(g('tgl'))].filter(Boolean).join(', '),umur:umur(g('tgl')),
+    anak:g('anak')&&g('dari')?`Anak ke-${g('anak')} dari ${g('dari')} bersaudara`:'',alamat:g('alamat'),prov:g('prov'),status:g('status'),
+    kerja:g('kerja'),ayah:[g('ayah'),g('kayah')],ibu:[g('ibu'),g('kibu')],hp:g('hp'),email:g('email'),motto:g('motto'),
+    formal:rows('formal'),non:rows('non')};
+}
+function pairs(d){return{
+  diri:[['Nama',d.nama],['Tempat, tanggal lahir',d.ttl],['Umur',d.umur],['Anak ke',d.anak],['Alamat',d.alamat],['Provinsi',d.prov],['Status',d.status]],
+  lain:[['Pekerjaan',d.kerja],['Nama ayah',d.ayah[0]],['Pekerjaan ayah',d.ayah[1]],['Nama ibu',d.ibu[0]],['Pekerjaan ibu',d.ibu[1]],['No. HP',d.hp],['Email',d.email]]}}
+function render(){
+  const d=data(),p=pairs(d);
+  const kv=a=>'<table>'+a.map(([k,v])=>`<tr><td>${k}</td><td>: ${esc(v)||'-'}</td></tr>`).join('')+'</table>';
+  const ed=r=>'<ul class="lst">'+(r.length?r:[['-','','']]).map(a=>`<li><b>${esc(a[0])||'-'}</b>: ${esc(a[1])||'-'}${a[2]?' ('+esc(a[2])+')':''}</li>`).join('')+'</ul>';
+  $('sheet').innerHTML=`<h2>BIODATA MAHASISWA</h2>
+  <h3>Data Diri</h3>${kv(p.diri)}<h3>Riwayat Pendidikan Formal</h3>${ed(d.formal)}
+  <h3>Pendidikan Non Formal</h3>${ed(d.non)}
+  <h3>Pekerjaan, Keluarga &amp; Kontak</h3>${kv(p.lain)}<h3>Motto Hidup</h3><p style="margin:0;font-style:italic">${esc(d.motto)||'-'}</p>`;
+}
+function fit(){const w=$('sheetWrap'),a=document.querySelector('.stage').clientWidth,s=Math.min(1,(a-4)/794);w.style.transform=`scale(${s})`;w.style.height=(w.firstElementChild.offsetHeight*s)+'px';w.style.width='794px'}
+new ResizeObserver(fit).observe(document.querySelector('.stage'));
+new MutationObserver(fit).observe($('sheet'),{childList:true,subtree:true});
+
+/* ===== Latar abstrak ===== */
+function abstractBG(){
+  const W=1588,H=2246,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const dot=(cx,cy,r,col,a)=>{x.globalAlpha=a;x.fillStyle=col;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()};
+  const ring=(cx,cy,r,col,w)=>{x.globalAlpha=.9;x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke()};
+  const wave=(pts,col,w)=>{x.globalAlpha=.85;x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(pts[0],pts[1]);x.bezierCurveTo(...pts.slice(2));x.stroke()};
+  dot(1500,60,260,'#1e5bb8',.9);dot(1330,40,130,'#f28c28',.95);dot(1480,250,60,'#0b2a5b',.9);ring(1500,60,330,'#8fb4ea',8);ring(1330,40,190,'#f28c28',5);
+  wave([0,190,300,40,520,260,760,70],'#f28c28',8);wave([0,235,320,90,540,300,820,110],'#1e5bb8',5);
+  dot(60,2186,230,'#1e5bb8',.9);dot(250,2230,95,'#f28c28',.95);dot(70,1960,45,'#0b2a5b',.9);ring(60,2186,300,'#8fb4ea',8);ring(250,2230,150,'#f28c28',5);
+  wave([1588,2090,1290,2230,1070,1990,820,2180],'#f28c28',8);wave([1588,2040,1260,2190,1040,1940,780,2140],'#1e5bb8',5);
+  dot(1540,1100,28,'#f28c28',.9);dot(1500,1180,14,'#1e5bb8',.9);dot(48,1050,24,'#1e5bb8',.9);dot(80,970,12,'#f28c28',.9);
+  x.globalAlpha=1;return c.toDataURL('image/png');
+}
+const BGURL=abstractBG();
+$('sheet').style.backgroundImage='url('+BGURL+')';
+
+/* ===== Word =====
+const NAVY='000000',BLUE='000000',ORG='000000',CM=567;
+function buildDoc(){
+  const D=docx,d=data(),p=pairs(d);
+  const none={style:D.BorderStyle.NONE,size:0,color:'FFFFFF'};
+  const nb={top:none,bottom:none,left:none,right:none,insideHorizontal:none,insideVertical:none};
+  const run=(t,o={})=>new D.TextRun({text:String(t),font:'Times New Roman',size:24,color:'000000',...o});
+  const head=t=>new D.Paragraph({spacing:{before:240,after:80},border:{bottom:{style:D.BorderStyle.SINGLE,size:12,color:ORG,space:2}},children:[run(t,{bold:true,color:BLUE,size:24})]});
+  const cell=(t,w,o={},sh)=>new D.TableCell({width:{size:w,type:D.WidthType.DXA},shading:sh,margins:{top:40,bottom:40,left:80,right:80},children:[new D.Paragraph({children:[run(t||'-',o)]})]});
+  const kv=a=>new D.Table({width:{size:8504,type:D.WidthType.DXA},columnWidths:[3000,5504],borders:nb,rows:a.map(([k,v])=>new D.TableRow({children:[cell(k,3000,{color:'000000'}),cell(': '+(v||'-'),5504)]}))});
+  const ed=r=>(r.length?r:[['-','','']]).map(a=>new D.Paragraph({indent:{left:360,hanging:360},spacing:{after:40},children:[run('•	'),run(a[0]||'-',{bold:true}),run(': '+(a[1]||'-')+(a[2]?' ('+a[2]+')':''))]}));
+  const gap=()=>new D.Paragraph({children:[]});
+  const bin=atob(BGURL.split(',')[1]),bytes=Uint8Array.from(bin,ch=>ch.charCodeAt(0));
+  const hdr=new D.Header({children:[new D.Paragraph({spacing:{before:0,after:0},children:[new D.ImageRun({type:'png',data:bytes,transformation:{width:794,height:1123},
+    floating:{horizontalPosition:{relative:D.HorizontalPositionRelativeFrom.PAGE,offset:0},verticalPosition:{relative:D.VerticalPositionRelativeFrom.PAGE,offset:0},behindDocument:true,allowOverlap:true,wrap:{type:D.TextWrappingType.NONE}}})]})]});
+  return new D.Document({creator:'Biodata Mahasiswa',title:'Biodata '+(d.nama||'Mahasiswa'),
+    sections:[{headers:{default:hdr},properties:{page:{size:{width:11906,height:16838},margin:{top:4*CM,left:3*CM,bottom:3*CM,right:3*CM}}},
+    children:[
+      new D.Paragraph({alignment:D.AlignmentType.CENTER,spacing:{after:120},border:{bottom:{style:D.BorderStyle.SINGLE,size:12,color:'000000',space:6}},children:[run('BIODATA MAHASISWA',{bold:true,size:24})]}),
+      head('Data Diri'),kv(p.diri),
+      head('Riwayat Pendidikan Formal'),...ed(d.formal),
+      head('Pendidikan Non Formal'),...ed(d.non),
+      head('Pekerjaan, Keluarga & Kontak'),kv(p.lain),
+      head('Motto Hidup'),new D.Paragraph({children:[run(d.motto||'-',{italics:true})]})
+    ]}]});
+}
+const fname=()=>'Biodata_'+((data().nama||'Mahasiswa').replace(/[^\w]+/g,'_'))+'.docx';
+const say=(t,ok=true)=>{$('msg').textContent=t;$('msg').style.color=ok?'#1e5bb8':'#b3261e'};
+async function blob(){if(!window.docx)throw new Error('Library Word belum termuat. Periksa koneksi internet lalu muat ulang halaman.');return docx.Packer.toBlob(buildDoc())}
+async function exportDocx(){
+  try{const b=await blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fname();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);say('File Word berhasil dibuat.')}
+  catch(e){say(e.message,false)}
+}
+/* ===== Telegram ===== */
+async function sendTg(){
+  const tok=$('tok').value.trim(),chat=$('chat').value.trim();
+  if(!tok||!chat){document.querySelector('.tg').open=true;return say('Isi token bot dan Chat ID terlebih dahulu.',false)}
+  try{localStorage.setItem('tg',JSON.stringify({tok,chat}))}catch(e){}
+  say('Mengirim ke Telegram…');
+  try{
+    const f=new FormData();f.append('chat_id',chat);f.append('caption','Biodata mahasiswa: '+(data().nama||'-'));
+    f.append('document',await blob(),fname());
+    const r=await fetch(`https://api.telegram.org/bot${tok}/sendDocument`,{method:'POST',body:f}),j=await r.json();
+    j.ok?say('Terkirim ke Telegram.'):say('Telegram menolak: '+(j.description||'kesalahan tidak diketahui'),false);
+  }catch(e){say('Gagal mengirim. Pastikan terhubung ke internet dan file ini dibuka langsung dari komputer. ('+e.message+')',false)}
+}
+function resetForm(){$('sheet').closest('.app').querySelector('form').reset();initRows();render()}
+try{const s=JSON.parse(localStorage.getItem('tg')||'null');if(s){$('tok').value=s.tok;$('chat').value=s.chat}}catch(e){}
+initRows();render();fit();
+</script>
+</body>
+</html>
