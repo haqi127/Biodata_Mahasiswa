@@ -151,7 +151,7 @@ function abstractBG(){
 const BGURL=abstractBG();
 $('sheet').style.backgroundImage='url('+BGURL+')';
 
-/* ===== Word =====
+/* ===== Word ===== */
 const NAVY='000000',BLUE='000000',ORG='000000',CM=567;
 function buildDoc(){
   const D=docx,d=data(),p=pairs(d);
@@ -161,8 +161,7 @@ function buildDoc(){
   const head=t=>new D.Paragraph({spacing:{before:240,after:80},border:{bottom:{style:D.BorderStyle.SINGLE,size:12,color:ORG,space:2}},children:[run(t,{bold:true,color:BLUE,size:24})]});
   const cell=(t,w,o={},sh)=>new D.TableCell({width:{size:w,type:D.WidthType.DXA},shading:sh,margins:{top:40,bottom:40,left:80,right:80},children:[new D.Paragraph({children:[run(t||'-',o)]})]});
   const kv=a=>new D.Table({width:{size:8504,type:D.WidthType.DXA},columnWidths:[3000,5504],borders:nb,rows:a.map(([k,v])=>new D.TableRow({children:[cell(k,3000,{color:'000000'}),cell(': '+(v||'-'),5504)]}))});
-  const ed=r=>(r.length?r:[['-','','']]).map(a=>new D.Paragraph({indent:{left:360,hanging:360},spacing:{after:40},children:[run('•	'),run(a[0]||'-',{bold:true}),run(': '+(a[1]||'-')+(a[2]?' ('+a[2]+')':''))]}));
-  const gap=()=>new D.Paragraph({children:[]});
+  const ed=r=>(r.length?r:[['-','','']]).map(a=>new D.Paragraph({indent:{left:360,hanging:360},spacing:{after:40},children:[run('•\t'),run(a[0]||'-',{bold:true}),run(': '+(a[1]||'-')+(a[2]?' ('+a[2]+')':''))]}));
   const bin=atob(BGURL.split(',')[1]),bytes=Uint8Array.from(bin,ch=>ch.charCodeAt(0));
   const hdr=new D.Header({children:[new D.Paragraph({spacing:{before:0,after:0},children:[new D.ImageRun({type:'png',data:bytes,transformation:{width:794,height:1123},
     floating:{horizontalPosition:{relative:D.HorizontalPositionRelativeFrom.PAGE,offset:0},verticalPosition:{relative:D.VerticalPositionRelativeFrom.PAGE,offset:0},behindDocument:true,allowOverlap:true,wrap:{type:D.TextWrappingType.NONE}}})]})]});
@@ -179,11 +178,27 @@ function buildDoc(){
 }
 const fname=()=>'Biodata_'+((data().nama||'Mahasiswa').replace(/[^\w]+/g,'_'))+'.docx';
 const say=(t,ok=true)=>{$('msg').textContent=t;$('msg').style.color=ok?'#1e5bb8':'#b3261e'};
-async function blob(){if(!window.docx)throw new Error('Library Word belum termuat. Periksa koneksi internet lalu muat ulang halaman.');return docx.Packer.toBlob(buildDoc())}
-async function exportDocx(){
-  try{const b=await blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fname();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);say('File Word berhasil dibuat.')}
-  catch(e){say(e.message,false)}
+async function blob(){
+  if(!window.docx)throw new Error('Library Word belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+  return docx.Packer.toBlob(buildDoc());
 }
+async function exportDocx(){
+  try{
+    const b=await blob();
+    const url=URL.createObjectURL(b);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download=fname();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+    say('File Word berhasil dibuat.');
+  }catch(e){
+    say(e.message,false);
+  }
+}
+
 /* ===== Telegram ===== */
 async function sendTg(){
   const tok=$('tok').value.trim(),chat=$('chat').value.trim();
